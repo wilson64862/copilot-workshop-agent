@@ -2,6 +2,7 @@
 // 純前端實作,不使用任何框架或套件。資料存在瀏覽器的 localStorage。
 
 const STORAGE_KEY = 'workshop-todos';
+const FILTER_STORAGE_KEY = 'workshop-filter';
 
 // 取得畫面上會用到的元素
 const form = document.getElementById('todo-form');
@@ -17,7 +18,7 @@ const filterButtons = document.querySelectorAll('.filter-button');
 // 所有待辦事項都放在這個陣列裡
 // 每一筆的格式:{ id: '169...', text: '買牛奶', completed: false }
 let todos = loadTodos();
-let activeFilter = 'all';
+let activeFilter = loadFilter();
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const savedTheme = loadTheme();
 let followsSystemTheme = savedTheme === null;
@@ -50,6 +51,35 @@ function loadTheme() {
     console.warn('讀取主題設定失敗,將依照作業系統設定顯示。', error);
     return null;
   }
+}
+
+/** 讀取篩選偏好,無效值會安全地回退成全部 */
+function loadFilter() {
+  try {
+    const savedFilter = localStorage.getItem(FILTER_STORAGE_KEY);
+    return ['all', 'active', 'completed'].includes(savedFilter) ? savedFilter : 'all';
+  } catch (error) {
+    console.warn('讀取篩選設定失敗,將使用「全部」篩選。', error);
+    return 'all';
+  }
+}
+
+/** 儲存目前的篩選偏好 */
+function saveFilter() {
+  try {
+    localStorage.setItem(FILTER_STORAGE_KEY, activeFilter);
+  } catch (error) {
+    console.warn('儲存篩選設定失敗。', error);
+  }
+}
+
+/** 同步篩選按鈕的選中狀態 */
+function syncFilterButtons() {
+  filterButtons.forEach((button) => {
+    const isActive = button.dataset.filter === activeFilter;
+    button.classList.toggle('active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
 }
 
 /** 套用主題並更新切換按鈕 */
@@ -182,11 +212,8 @@ systemTheme.addEventListener('change', (event) => {
 filterButtons.forEach((button) => {
   button.addEventListener('click', () => {
     activeFilter = button.dataset.filter;
-    filterButtons.forEach((filterButton) => {
-      const isActive = filterButton === button;
-      filterButton.classList.toggle('active', isActive);
-      filterButton.setAttribute('aria-pressed', String(isActive));
-    });
+    saveFilter();
+    syncFilterButtons();
     render();
   });
 });
@@ -207,6 +234,9 @@ list.addEventListener('click', (event) => {
 
 // 初始主題優先使用儲存設定,否則依照作業系統設定
 applyTheme(savedTheme || (systemTheme.matches ? 'dark' : 'light'));
+
+// 頁面載入時套用儲存的篩選條件
+syncFilterButtons();
 
 // 頁面載入時先畫一次
 render();
