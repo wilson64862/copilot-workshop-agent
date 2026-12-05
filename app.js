@@ -9,6 +9,7 @@ const input = document.getElementById('todo-input');
 const list = document.getElementById('todo-list');
 const emptyState = document.getElementById('empty-state');
 const remainingCount = document.getElementById('remaining-count');
+const clearCompletedButton = document.getElementById('clear-completed');
 const themeToggle = document.getElementById('theme-toggle');
 const themeIcon = document.getElementById('theme-icon');
 const themeLabel = document.getElementById('theme-label');
@@ -113,6 +114,16 @@ function render() {
   // 更新未完成數量
   const remaining = todos.filter((todo) => !todo.completed).length;
   remainingCount.textContent = `未完成:${remaining} 項`;
+
+  // 沒有已完成項目時停用清除按鈕
+  const completedCount = todos.filter((todo) => todo.completed).length;
+  clearCompletedButton.disabled = completedCount === 0;
+  clearCompletedButton.setAttribute(
+    'aria-label',
+    completedCount === 0
+      ? '目前沒有已完成的待辦事項可清除'
+      : `清除所有 ${completedCount} 筆已完成的待辦事項`
+  );
 }
 
 // ---------- 操作行為 ----------
@@ -145,6 +156,19 @@ function toggleTodo(id) {
 /** 刪除某一筆待辦 */
 function deleteTodo(id) {
   todos = todos.filter((todo) => todo.id !== id);
+  saveTodos();
+  render();
+}
+
+/** 清除所有已完成的待辦 */
+function clearCompletedTodos() {
+  const completedCount = todos.filter((todo) => todo.completed).length;
+  if (completedCount === 0) return;
+
+  const confirmed = window.confirm(`確定要清除 ${completedCount} 筆已完成的待辦事項嗎？此操作無法復原。`);
+  if (!confirmed) return;
+
+  todos = todos.filter((todo) => !todo.completed);
   saveTodos();
   render();
 }
@@ -190,6 +214,9 @@ filterButtons.forEach((button) => {
     render();
   });
 });
+
+// 確認後清除所有已完成的待辦
+clearCompletedButton.addEventListener('click', clearCompletedTodos);
 
 // 用事件委派處理清單內的點擊(勾選完成 / 刪除)
 list.addEventListener('click', (event) => {
