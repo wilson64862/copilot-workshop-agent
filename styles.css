@@ -11,7 +11,26 @@
   --border: #d0d7de;
   --accent: #1f883d;
   --accent-hover: #1a7f37;
+  --accent-text: #ffffff;
   --danger: #cf222e;
+  --danger-hover: rgba(207, 34, 46, 0.1);
+  --shadow: rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #161b22;
+  --surface: #21262d;
+  --text: #e6edf3;
+  --text-muted: #9da7b3;
+  --border: #3d444d;
+  --accent: #3fb950;
+  --accent-hover: #56d364;
+  --accent-text: #161b22;
+  --danger: #ff7b72;
+  --danger-hover: rgba(255, 123, 114, 0.14);
+  --shadow: rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
 }
 
 body {
@@ -34,20 +53,46 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 
-h1 {
-  margin: 0 0 20px;
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.app-header h1 {
+  margin: 0;
   font-size: 1.5rem;
   text-align: center;
+}
+
+.theme-toggle {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--bg);
 }
 
 /* ---------- 新增表單 ---------- */
 .todo-form {
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .todo-input {
@@ -70,7 +115,7 @@ h1 {
   padding: 10px 18px;
   font-size: 1rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--accent-text);
   background: var(--accent);
   border: none;
   border-radius: 8px;
@@ -79,6 +124,36 @@ h1 {
 
 .btn-add:hover {
   background: var(--accent-hover);
+}
+
+/* ---------- 篩選按鈕 ---------- */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-button {
+  flex: 1;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.filter-button:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.filter-button.active {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
 }
 
 /* ---------- 清單 ---------- */
@@ -134,7 +209,7 @@ h1 {
 }
 
 .btn-delete:hover {
-  background: rgba(207, 34, 46, 0.1);
+  background: var(--danger-hover);
 }
 
 /* ---------- 空狀態與頁尾 ---------- */
@@ -170,6 +245,24 @@ h1 {
 @media (max-width: 420px) {
   .app {
     padding: 16px;
+  }
+
+  .app-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .header-spacer {
+    display: none;
+  }
+
+  .app-header h1 {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .theme-toggle {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .todo-form {

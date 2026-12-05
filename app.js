@@ -9,10 +9,18 @@ const input = document.getElementById('todo-input');
 const list = document.getElementById('todo-list');
 const emptyState = document.getElementById('empty-state');
 const remainingCount = document.getElementById('remaining-count');
+const themeToggle = document.getElementById('theme-toggle');
+const themeIcon = document.getElementById('theme-icon');
+const themeLabel = document.getElementById('theme-label');
+const filterButtons = document.querySelectorAll('.filter-button');
 
 // 所有待辦事項都放在這個陣列裡
 // 每一筆的格式:{ id: '169...', text: '買牛奶', completed: false }
 let todos = loadTodos();
+let activeFilter = 'all';
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+const savedTheme = loadTheme();
+let followsSystemTheme = savedTheme === null;
 
 // ---------- 資料存取 ----------
 
@@ -33,13 +41,39 @@ function saveTodos() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
 }
 
+/** 讀取使用者儲存的主題偏好 */
+function loadTheme() {
+  try {
+    const savedTheme = localStorage.getItem('workshop-theme');
+    return savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : null;
+  } catch (error) {
+    console.warn('讀取主題設定失敗,將依照作業系統設定顯示。', error);
+    return null;
+  }
+}
+
+/** 套用主題並更新切換按鈕 */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isDark = theme === 'dark';
+  themeIcon.textContent = isDark ? '☀️' : '🌙';
+  themeLabel.textContent = isDark ? '淺色模式' : '深色模式';
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+}
+
 // ---------- 畫面繪製 ----------
 
 /** 依照目前的 todos 陣列,重新畫出整份清單 */
 function render() {
   list.replaceChildren();
 
-  todos.forEach((todo) => {
+  const visibleTodos = todos.filter((todo) => {
+    if (activeFilter === 'active') return !todo.completed;
+    if (activeFilter === 'completed') return todo.completed;
+    return true;
+  });
+
+  visibleTodos.forEach((todo) => {
     const item = document.createElement('li');
     item.className = todo.completed ? 'todo-item completed' : 'todo-item';
     item.dataset.id = todo.id;
@@ -66,8 +100,15 @@ function render() {
     list.append(item);
   });
 
-  // 清單空的時候顯示提示文字
-  emptyState.hidden = todos.length > 0;
+  // 依照篩選狀態顯示清單空白提示
+  emptyState.hidden = visibleTodos.length > 0;
+  if (activeFilter === 'active') {
+    emptyState.textContent = '沒有未完成的待辦事項。';
+  } else if (activeFilter === 'completed') {
+    emptyState.textContent = '沒有已完成的待辦事項。';
+  } else {
+    emptyState.textContent = '還沒有任何待辦事項,新增一個吧!';
+  }
 
   // 更新未完成數量
   const remaining = todos.filter((todo) => !todo.completed).length;
@@ -122,6 +163,34 @@ form.addEventListener('submit', (event) => {
   input.focus();
 });
 
+// 切換主題並儲存使用者偏好
+themeToggle.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  followsSystemTheme = false;
+  applyTheme(nextTheme);
+  localStorage.setItem('workshop-theme', nextTheme);
+});
+
+// 使用者未手動選擇主題時,跟隨作業系統設定
+systemTheme.addEventListener('change', (event) => {
+  if (followsSystemTheme) {
+    applyTheme(event.matches ? 'dark' : 'light');
+  }
+});
+
+// 切換目前的清單篩選條件
+filterButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    activeFilter = button.dataset.filter;
+    filterButtons.forEach((filterButton) => {
+      const isActive = filterButton === button;
+      filterButton.classList.toggle('active', isActive);
+      filterButton.setAttribute('aria-pressed', String(isActive));
+    });
+    render();
+  });
+});
+
 // 用事件委派處理清單內的點擊(勾選完成 / 刪除)
 list.addEventListener('click', (event) => {
   const item = event.target.closest('.todo-item');
@@ -135,6 +204,9 @@ list.addEventListener('click', (event) => {
     deleteTodo(id);
   }
 });
+
+// 初始主題優先使用儲存設定,否則依照作業系統設定
+applyTheme(savedTheme || (systemTheme.matches ? 'dark' : 'light'));
 
 // 頁面載入時先畫一次
 render();
